@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>النظام المركزي لوكالات التأمين والمعاش</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--navy:#12345a;--blue:#1769aa;--gold:#d5a63c;--bg:#f3f6fa;--ink:#172b42;--muted:#718096;--line:#dce4ed}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Cairo,Tahoma,sans-serif;color:var(--ink)}
+header{background:linear-gradient(120deg,#0d2948,#1769aa);color:white;padding:18px 5%;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:48px;height:48px;border-radius:14px;background:#fff;color:var(--navy);display:grid;place-items:center;font-size:25px;font-weight:800}
+h1{font-size:19px;margin:0}header small{opacity:.8}.wrap{max-width:1250px;margin:22px auto;padding:0 16px}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:0 5px 18px #17385b0a}
+h2{font-size:17px;margin:0 0 14px;color:var(--navy)}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat{padding:15px;border-radius:13px;background:#f7f9fc;border:1px solid var(--line)}.stat b{font-size:25px;color:var(--blue);display:block}
+.stat.clickable{cursor:pointer;transition:background .15s,border-color .15s}.stat.clickable:hover{background:#edf5fc;border-color:var(--blue)}
+label{font-size:13px;font-weight:700;display:block;margin:0 0 5px}input,select,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:var(--ink);outline-color:var(--blue)}textarea{min-height:72px}
+.formgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.field.full{grid-column:1/-1}
+button{font:700 14px Cairo;cursor:pointer;border:0;border-radius:9px;padding:10px 16px;background:var(--blue);color:white}
+button.secondary{background:#e8eff7;color:var(--navy)}button.danger{background:#b83232}button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.toolbar .field{flex:1;min-width:180px}
+table{width:100%;border-collapse:collapse;min-width:850px}th,td{padding:10px;border-bottom:1px solid var(--line);text-align:right;font-size:13px}th{background:#f4f7fb;color:var(--navy)}.tablewrap{overflow:auto}
+.badge{background:#e8f2fb;color:#14558a;border-radius:20px;padding:3px 9px;font-size:12px}
+.hidden{display:none!important}.muted{color:var(--muted);font-size:12px}.notice{padding:11px 13px;background:#fff8e6;border:1px solid #f0d99c;border-radius:10px;font-size:13px;margin-bottom:14px}
+#login{max-width:440px;margin:8vh auto}.status{font-size:13px;margin-top:8px;color:#b83232;white-space:pre-wrap}.filelink{color:var(--blue);text-decoration:underline;cursor:pointer}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.formgrid{grid-template-columns:1fr 1fr}}@media(max-width:520px){.formgrid{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}h1{font-size:16px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">ب</div><div><h1>النظام المركزي لوكالات التأمين والمعاش</h1><small>المؤسسة السورية للبريد · قاعدة بيانات مركزية</small></div></div><div id="headerUser" class="hidden"><span id="who"></span> <button class="secondary" onclick="logout()">تسجيل الخروج</button></div></header>
+<main class="wrap">
+<section id="setup" class="card">
+<h2>إعداد الاتصال بقاعدة البيانات</h2>
+<div class="notice">هذه نسخة تشغيلية قابلة للربط. أدخل عنوان مشروع Supabase ومفتاح النشر (anon/publishable) بعد تنفيذ ملف SQL المرفق وإنشاء حساب الدخول. لا تضع مفتاح service_role هنا مطلقاً.</div>
+<div class="formgrid"><div class="field"><label>رابط مشروع Supabase</label><input id="url" placeholder="https://xxxx.supabase.co"></div><div class="field"><label>مفتاح النشر Publishable / anon</label><input id="key" placeholder="sb_publishable_... أو anon key"></div></div>
+<div class="actions"><button onclick="saveConfig()">حفظ إعدادات الاتصال</button><span class="muted">تحفظ الإعدادات على هذا الجهاز فقط.</span></div>
+</section>
+<section id="login" class="card hidden">
+<h2>تسجيل الدخول</h2><label>البريد الإلكتروني للحساب المعتمد</label><input id="email" type="email" autocomplete="username" placeholder="account@organization.gov">
+<label style="margin-top:10px">كلمة المرور</label><input id="password" type="password" autocomplete="current-password">
+<div class="actions"><button onclick="login()">دخول إلى النظام</button></div><div id="loginMsg" class="status"></div>
+</section>
+<section id="app" class="hidden">
+<div class="card"><h2>لوحة المعلومات</h2><div class="grid">
+<div class="stat"><span>إجمالي الوكالات</span><b id="total">0</b></div><div class="stat clickable" role="button" tabindex="0" onclick="quickFilter('فعالة')" onkeydown="if(event.key==='Enter')quickFilter('فعالة')"><span>وكالات فعالة · اضغط للعرض</span><b id="active">0</b></div><div class="stat clickable" role="button" tabindex="0" onclick="quickFilter('منتهية')" onkeydown="if(event.key==='Enter')quickFilter('منتهية')"><span>وكالات منتهية · اضغط للعرض</span><b id="expired">0</b></div><div class="stat"><span>المحافظات المسجلة</span><b id="provinces">0</b></div><div class="stat"><span>مرفقات مؤرشفة</span><b id="attachments">0</b></div></div></div>
+<div class="card"><h2>البحث المركزي</h2><div class="toolbar"><div class="field"><label>بحث بالاسم أو الرقم الوطني للوكيل أو رقمي الوكالة</label><input id="q" placeholder="اكتب كلمة البحث..." oninput="debouncedSearch()"></div><div class="field"><label>المحافظة</label><select id="filterProvince" onchange="loadAgencies()"><option value="">كل المحافظات</option></select></div><div class="field"><label>الحالة</label><select id="filterStatus" onchange="loadAgencies()"><option value="">الكل</option><option>فعالة</option><option>منتهية</option><option>ملغاة</option><option>موقوفة</option></select></div></div><div class="actions"><button class="secondary" onclick="exportCSV()">تصدير النتائج CSV (يفتح في Excel)</button><button onclick="newAgency()">إضافة وكالة جديدة</button></div></div>
+<div class="card" id="editor"><h2 id="formTitle">تسجيل وكالة جديدة</h2><input id="agencyId" type="hidden">
+<div class="formgrid">
+<div class="field"><label>الرقم الخاص للوكالة *</label><input id="agencyPrivateNo" required></div>
+<div class="field"><label>الرقم العام للوكالة *</label><input id="agencyPublicNo" required></div>
+<div class="field"><label>اسم الموكل *</label><input id="principal"></div>
+<div class="field"><label>اسم الوكيل *</label><input id="agent"></div>
+<div class="field"><label>الرقم الوطني للوكيل *</label><input id="agentNationalId" required inputmode="numeric"></div>
+<div class="field"><label>المحافظة المنظمة *</label><select id="province"></select></div>
+<div class="field"><label>المديرية / المكتب المنظم</label><input id="office"></div>
+<div class="field"><label>تاريخ إصدار الوكالة *</label><input id="issueDate" type="date" required onchange="updateExpiryPreview()"></div>
+<div class="field"><label>تاريخ انتهاء الصلاحية (يُحسب تلقائياً)</label><input id="expiryDate" type="date" readonly></div>
+<div class="field"><label>الحالة</label><select id="agencyStatus"><option value="تلقائي">تلقائي حسب الصلاحية</option><option value="ملغاة">ملغاة</option><option value="موقوفة">موقوفة</option></select></div>
+<div class="field full"><label>ملاحظات</label><textarea id="notes"></textarea></div>
+<div class="field full"><label>صور الوكالة والوثائق (PDF / JPG / PNG)</label><input id="files" type="file" multiple accept=".pdf,.jpg,.jpeg,.png"></div>
+</div><div class="actions"><button onclick="saveAgency()">حفظ الوكالة</button><button class="secondary" onclick="clearForm()">إلغاء / تفريغ الحقول</button></div><div id="formMsg" class="status"></div></div>
+<div class="card"><h2>سجل الوكالات</h2><div class="tablewrap"><table><thead><tr><th>الرقم الخاص</th><th>الرقم العام</th><th>الموكل</th><th>الوكيل</th><th>الرقم الوطني للوكيل</th><th>المحافظة</th><th>الحالة</th><th>المرفقات</th><th>الإجراءات</th></tr></thead><tbody id="rows"></tbody></table></div><div id="resultMsg" class="muted"></div></div>
+</section></main>
+<script>
+const provinces=['دمشق','ريف دمشق','حلب','حمص','حماة','اللاذقية','طرطوس','إدلب','الحسكة','دير الزور','الرقة','درعا','السويداء','القنيطرة'];
+let sb=null, agencies=[], timer=null;
+const $=id=>document.getElementById(id);
+const DEFAULT_SUPABASE_URL='https://hjkgxiownvnfozhwwlhu.supabase.co';
+const DEFAULT_SUPABASE_KEY='sb_publishable_wqsl7z0A9ewh842tBXIQZw_QBQ5Gecg';
+function init(){
+  let u=localStorage.getItem('agency_url')||DEFAULT_SUPABASE_URL;
+  let k=localStorage.getItem('agency_key')||DEFAULT_SUPABASE_KEY;
+  $('url').value=u;
+  $('key').value=k;
+  localStorage.setItem('agency_url',u);
+  localStorage.setItem('agency_key',k);
+  fillProvinces();
+  connect();
+}
+function fillProvinces(){['province','filterProvince'].forEach(id=>{provinces.forEach(p=>{let o=document.createElement('option');o.value=p;o.textContent=p;$(id).appendChild(o)})})}
+function saveConfig(){let u=$('url').value.trim(),k=$('key').value.trim();if(!u||!k)return alert('أدخل الرابط والمفتاح');localStorage.setItem('agency_url',u);localStorage.setItem('agency_key',k);connect()}
+function connect(){try{sb=window.supabase.createClient(localStorage.getItem('agency_url'),localStorage.getItem('agency_key'));$('setup').classList.add('hidden');$('login').classList.remove('hidden');sb.auth.getSession().then(({data})=>{if(data.session)showApp()})}catch(e){alert('تعذر الاتصال: '+e.message)}}
+async function login(){ $('loginMsg').textContent='';let {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){$('loginMsg').textContent=error.message;return}showApp()}
+async function logout(){await sb.auth.signOut();$('app').classList.add('hidden');$('headerUser').classList.add('hidden');$('login').classList.remove('hidden')}
+async function showApp(){let {data:{user}}=await sb.auth.getUser();$('who').textContent=user.email;$('headerUser').classList.remove('hidden');$('login').classList.add('hidden');$('app').classList.remove('hidden');await loadAgencies()}
+function debouncedSearch(){clearTimeout(timer);timer=setTimeout(loadAgencies,350)}
+function todayISO(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function addThreeMonths(dateStr){if(!dateStr)return '';const [y,m,d]=dateStr.split('-').map(Number);const mi=m-1+3,ty=y+Math.floor(mi/12),tm=mi%12+1,last=new Date(ty,tm,0).getDate();return `${ty}-${String(tm).padStart(2,'0')}-${String(Math.min(d,last)).padStart(2,'0')}`}
+function effectiveStatus(a){if(a.status==='ملغاة'||a.status==='موقوفة')return a.status;const expiry=a.expiry_date||(a.issue_date?addThreeMonths(a.issue_date):'');return expiry&&expiry<todayISO()?'منتهية':'فعالة'}
+async function loadAgencies(){if(!sb)return;let query=sb.from('agencies').select('*,agency_files(id,file_name,storage_path)').order('created_at',{ascending:false}).limit(500);let q=$('q').value.trim();if(q)query=query.or(`agency_number.ilike.%${q}%,agency_private_number.ilike.%${q}%,agency_public_number.ilike.%${q}%,principal_name.ilike.%${q}%,agent_name.ilike.%${q}%,agent_national_id.ilike.%${q}%,national_id.ilike.%${q}%`);if($('filterProvince').value)query=query.eq('province',$('filterProvince').value);let {data,error}=await query;if(error){$('resultMsg').textContent='خطأ: '+error.message+' — تأكد من تنفيذ تحديث قاعدة البيانات المرفق.';return}agencies=data||[];const wanted=$('filterStatus').value;if(wanted)agencies=agencies.filter(a=>effectiveStatus(a)===wanted);render();let {count}=await sb.from('agencies').select('*',{count:'exact',head:true});$('total').textContent=count??agencies.length;$('active').textContent=(data||[]).filter(a=>effectiveStatus(a)==='فعالة').length;$('expired').textContent=(data||[]).filter(a=>effectiveStatus(a)==='منتهية').length;$('provinces').textContent=new Set((data||[]).map(a=>a.province)).size;$('attachments').textContent=(data||[]).reduce((n,a)=>n+(a.agency_files?.length||0),0)}
+function quickFilter(status){$('q').value='';$('filterStatus').value=status;loadAgencies();$('rows').scrollIntoView({behavior:'smooth',block:'start'})}
+function updateExpiryPreview(){$('expiryDate').value=addThreeMonths($('issueDate').value)}
+function render(){$('rows').innerHTML=agencies.map(a=>`<tr><td>${esc(a.agency_private_number||a.agency_number||'—')}</td><td>${esc(a.agency_public_number||'—')}</td><td>${esc(a.principal_name)}</td><td>${esc(a.agent_name)}</td><td>${esc(a.agent_national_id||'—')}</td><td>${esc(a.province)}</td><td><span class="badge">${esc(effectiveStatus(a))}</span></td><td>${a.agency_files?.length||0}</td><td><button class="secondary" onclick="editAgency('${a.id}')">تعديل</button> <button class="secondary" onclick="viewFiles('${a.id}')">عرض المرفقات</button></td></tr>`).join('');$('resultMsg').textContent=`عدد النتائج المعروضة: ${agencies.length} (حد العرض 500 نتيجة).`;}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function newAgency(){clearForm();$('editor').scrollIntoView({behavior:'smooth'})}
+function clearForm(){['agencyId','agencyPrivateNo','agencyPublicNo','principal','agent','agentNationalId','office','issueDate','expiryDate','notes'].forEach(id=>$(id).value='');$('province').value='';$('agencyStatus').value='تلقائي';$('files').value='';$('formTitle').textContent='تسجيل وكالة جديدة';$('formMsg').textContent=''}
+async function editAgency(id){let a=agencies.find(x=>x.id===id);if(!a)return;$('agencyId').value=a.id;$('agencyPrivateNo').value=a.agency_private_number||a.agency_number||'';$('agencyPublicNo').value=a.agency_public_number||'';$('principal').value=a.principal_name;$('agent').value=a.agent_name;$('agentNationalId').value=a.agent_national_id||'';$('province').value=a.province;$('office').value=a.office_name||'';$('issueDate').value=a.issue_date||'';$('expiryDate').value=a.expiry_date||(a.issue_date?addThreeMonths(a.issue_date):'');$('agencyStatus').value=(a.status==='ملغاة'||a.status==='موقوفة')?a.status:'تلقائي';$('notes').value=a.notes||'';$('formTitle').textContent='تعديل بيانات الوكالة';$('editor').scrollIntoView({behavior:'smooth'})}
+async function saveAgency(){let id=$('agencyId').value;const issue=$('issueDate').value;const expiry=addThreeMonths(issue);let manualStatus=$('agencyStatus').value;let record={agency_number:$('agencyPrivateNo').value.trim(),agency_private_number:$('agencyPrivateNo').value.trim(),agency_public_number:$('agencyPublicNo').value.trim(),principal_name:$('principal').value.trim(),agent_name:$('agent').value.trim(),agent_national_id:$('agentNationalId').value.trim(),province:$('province').value,office_name:$('office').value.trim()||null,issue_date:issue||null,expiry_date:expiry||null,status:(manualStatus==='ملغاة'||manualStatus==='موقوفة')?manualStatus:(expiry&&expiry<todayISO()?'منتهية':'فعالة'),notes:$('notes').value.trim()||null};if(!record.agency_private_number||!record.agency_public_number||!record.principal_name||!record.agent_name||!record.agent_national_id||!record.province||!record.issue_date){$('formMsg').textContent='يرجى إدخال الرقم الخاص والعام، واسم الموكل والوكيل، والرقم الوطني للوكيل، والمحافظة، وتاريخ الإصدار.';return}
+let dup=await sb.from('agencies').select('id').or(`agency_private_number.eq.${record.agency_private_number},agency_public_number.eq.${record.agency_public_number}`).neq('id',id||'00000000-0000-0000-0000-000000000000').limit(1);if(dup.error){$('formMsg').textContent='تعذر التحقق من الأرقام: '+dup.error.message;return}if(dup.data?.length){$('formMsg').textContent='هذا الرقم الخاص أو العام مسجل مسبقاً لوكالة أخرى.';return}
+let res=id?await sb.from('agencies').update(record).eq('id',id).select().single():await sb.from('agencies').insert(record).select().single();if(res.error){$('formMsg').textContent='تعذر الحفظ: '+res.error.message;return}let agencyId=res.data.id;for(let f of $('files').files){let safe=f.name.replace(/[^a-zA-Z0-9._-]/g,'_'),path=`${agencyId}/${Date.now()}_${safe}`;let up=await sb.storage.from('agency-documents').upload(path,f,{upsert:false});if(up.error){$('formMsg').textContent='تم حفظ بيانات الوكالة لكن تعذر رفع '+f.name+': '+up.error.message;return}let ins=await sb.from('agency_files').insert({agency_id:agencyId,file_name:f.name,storage_path:path,mime_type:f.type||null});if(ins.error){$('formMsg').textContent='تم رفع الملف لكن تعذر تسجيله: '+ins.error.message;return}}
+$('formMsg').textContent='تم الحفظ بنجاح.';clearForm();await loadAgencies()}
+async function viewFiles(id){let {data,error}=await sb.from('agency_files').select('*').eq('agency_id',id).order('created_at',{ascending:true});if(error)return alert('تعذر جلب المرفقات: '+error.message);if(!data?.length)return alert('لا توجد مرفقات مسجلة لهذه الوكالة.');let links=[];for(let f of data){let {data:s,error:e}=await sb.storage.from('agency-documents').createSignedUrl(f.storage_path,3600);if(!e&&s?.signedUrl)links.push(`<li><a href="${esc(s.signedUrl)}" target="_blank" rel="noopener">${esc(f.file_name||'فتح المرفق')}</a></li>`);else links.push(`<li>${esc(f.file_name)} — تعذر إنشاء رابط: ${esc(e?.message||'')}</li>`)}let box=$('filesModal');if(!box){box=document.createElement('div');box.id='filesModal';box.style.cssText='position:fixed;inset:0;background:#0008;z-index:9999;display:grid;place-items:center;padding:18px';box.innerHTML=`<div style="background:white;border-radius:14px;padding:20px;max-width:560px;width:100%;max-height:80vh;overflow:auto"><h2>مرفقات الوكالة</h2><ul id="fileLinks" style="line-height:2.2"></ul><button id="closeFiles">إغلاق</button></div>`;document.body.appendChild(box);document.getElementById('closeFiles').addEventListener('click',()=>box.remove())}$('fileLinks').innerHTML=links.join('')}
+
+function exportCSV(){let cols=['agency_private_number','agency_public_number','principal_name','agent_name','agent_national_id','province','office_name','issue_date','expiry_date','status','notes'];let csv='\ufeff'+[cols.join(','),...agencies.map(a=>cols.map(c=>'"'+String(a[c]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n');let blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='وكالات_التأمين_والمعاش.csv';a.click();URL.revokeObjectURL(url)}
+init();
+</script></body></html>
